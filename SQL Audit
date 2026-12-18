@@ -1,0 +1,106 @@
+-- Ερώτημα 2 «Φθηνή» μεταφορά ή κρυφό κόστος καθυστερήσεων και επιστροφών;
+WITH carrier_metrics AS (
+    SELECT
+        carrier,
+        COUNT(order_id) AS total_orders,
+        ROUND(AVG(shipping_cost), 2) AS avg_shipping_cost,
+        ROUND(100.00 * COUNT(CASE WHEN late_delivery = 'Yes' THEN order_id END) / COUNT(order_id), 2) AS late_pct,
+        ROUND(100.00 * COUNT(CASE WHEN return_requested = 'Yes' THEN order_id END) / COUNT(order_id), 2) AS return_pct
+    FROM deliveries
+    GROUP BY carrier
+)
+SELECT
+    carrier,
+    total_orders,
+    avg_shipping_cost,
+    ROUND(AVG(avg_shipping_cost) OVER (), 2) AS overall_avg_cost,
+    late_pct,
+    return_pct,
+    RANK() OVER (ORDER BY avg_shipping_cost ASC) AS ranking1_cost,
+    RANK() OVER (ORDER BY late_pct ASC, return_pct ASC) AS ranking2_reliability
+FROM carrier_metrics
+ORDER BY ranking2_reliability, ranking1_cost;
+
+
+-- Ερώτημα 2 Ποιες αποθήκες καίνε περιθώριο σε μακρινές ή «δύσκολες» αποστολές;
+with averages as(
+select 
+warehouse_id,
+round(avg(distance_km),2) as avg_distance,
+round(avg(warehouse_processing_hours),2) as avg_wph,
+round(avg(shipping_cost_usd),2) as avg_sc_usd,
+round(100.00* count(case when late_delivery = 'Yes' then order_id end)/count(late_delivery),2) as percentage_late_delivery
+from deliveries
+group by warehouse_id
+having count(*) >3000
+)
+select 
+warehouse_id,
+avg_sc_usd,
+avg_distance,
+avg_wph,
+min (avg_sc_usd) over () as min_avg_sc_usd,
+avg_sc_usd-min (avg_sc_usd) over () as diff_avg_sc_usd
+from averages
+order by avg_sc_usd asc
+
+-- Ερώτημα 3 Πού χάνουμε χρήμα από επιστροφές και ποιοι λόγοι είναι «ελεγχόμενοι» από εμάς;
+select * from deliveries
+select product_category,
+count(order_id),
+sum(order_value_usd)
+from deliveries 
+group by product_category
+order by count(order_id) desc
+
+
+with ret_orders as(
+select 
+product_category,
+return_reason,
+sum(order_value_usd) as total_value,
+count(order_id) as return_orders
+from deliveries
+where return_requested= 'Yes'
+group by product_category,
+return_reason
+),
+percentage as(
+select 
+product_category,
+return_reason,
+total_value,
+return_orders,
+round(100.00*return_orders/sum(return_orders) over(PARTITION BY product_category),2) as perc_return_orders
+from ret_orders
+),
+rank as(
+select 
+product_category,
+return_reason,
+total_value,
+return_orders,
+perc_return_orders,
+RANK() OVER (PARTITION BY product_category ORDER BY return_orders DESC) as ranking
+from percentage
+)
+select * from rank
+where ranking = 1
+
+-- Ερώτημα 4 Εποχικότητα / τάση καθυστερήσεων ανά μήνα
+select * from deliveries
+with percentage as(
+select
+round(100.00*count(case when late_delivery= 'Yes' then order_id end)/count(order_id),2) as percentage_late_orders,
+date_trunc('month',order_date) as month
+from deliveries
+group by date_trunc('month',order_date)
+)
+select 
+month,
+percentage_late_orders,
+lag(percentage_late_orders) over (order by month) as previous_percentage_late_orders,
+percentage_late_orders-lag(percentage_late_orders) over (order by month) as order_diff,
+round(avg(percentage_late_orders) over (order by month rows between 2 preceding and current row),2) as avg_late_order_per_3months
+from percentage
+order by month 
