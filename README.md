@@ -1,7 +1,7 @@
 # E-Commerce Logistics & Supply Chain SQL Audit
 
 ## Executive Summary
-End-to-end logistics and supply chain audit on the `E-commerce_Delivery_Shipping_Data_2026` dataset using **PostgreSQL (DBeaver)**, **Power Query**, and **Excel**. Rather than stopping at descriptive counts, the project pairs multi-step SQL (CTEs, window functions, conditional aggregation) with commercial and operational diagnostics to isolate **controllable vs. structural bottlenecks** across warehouses, product returns, and delivery timelines.
+End-to-end logistics and supply chain audit on the `E-commerce_Delivery_Shipping_Data_2026` dataset using **PostgreSQL **, **Power Query**, and **Excel**. Rather than stopping at descriptive counts, the project pairs multi-step SQL (CTEs, window functions, conditional aggregation) with commercial and operational diagnostics to isolate **controllable vs. structural bottlenecks** across warehouses, product returns, and delivery timelines.
 
 Headline takeaways:
 - **Network & Warehouses:** Volume is concentrated in Warehouse 1 (7,597 orders), efficiency benchmarking points to Warehouse 10, and Warehouses 8–9 carry distance-driven cost pressure.
